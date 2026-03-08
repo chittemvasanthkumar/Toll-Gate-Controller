@@ -1,0 +1,81 @@
+module tollgate_controller(
+    input clk,
+    input reset,
+    input vehicle_detect,
+    input payment_done,
+    input vehicle_passed,
+    output reg gate_open,
+    output reg gate_close
+);
+
+reg [2:0] state, next_state;
+
+// State encoding
+parameter IDLE = 3'b000,
+          WAIT_PAYMENT = 3'b001,
+          OPEN_GATE = 3'b010,
+          VEHICLE_PASS = 3'b011,
+          CLOSE_GATE = 3'b100;
+
+// State register
+always @(posedge clk or posedge reset)
+begin
+    if(reset)
+        state <= IDLE;
+    else
+        state <= next_state;
+end
+
+// Next state logic
+always @(*)
+begin
+    case(state)
+
+        IDLE:
+            if(vehicle_detect)
+                next_state = WAIT_PAYMENT;
+            else
+                next_state = IDLE;
+
+        WAIT_PAYMENT:
+            if(payment_done)
+                next_state = OPEN_GATE;
+            else
+                next_state = WAIT_PAYMENT;
+
+        OPEN_GATE:
+            next_state = VEHICLE_PASS;
+
+        VEHICLE_PASS:
+            if(vehicle_passed)
+                next_state = CLOSE_GATE;
+            else
+                next_state = VEHICLE_PASS;
+
+        CLOSE_GATE:
+            next_state = IDLE;
+
+        default:
+            next_state = IDLE;
+
+    endcase
+end
+
+// Output logic
+always @(*)
+begin
+    gate_open = 0;
+    gate_close = 0;
+
+    case(state)
+
+        OPEN_GATE:
+            gate_open = 1;
+
+        CLOSE_GATE:
+            gate_close = 1;
+
+    endcase
+end
+
+endmodule
